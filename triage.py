@@ -50,7 +50,10 @@ def load_attempts(path: Path = DEFAULT_CSV) -> list[Attempt]:
 
     with path.open(encoding="utf-8-sig", newline="") as source:
         rows = csv.DictReader(source)
-        missing_columns = REQUIRED_COLUMNS.difference(rows.fieldnames or ())
+        columns = rows.fieldnames or []
+        if len(columns) != len(set(columns)):
+            raise ValueError("CSV header has duplicate column names.")
+        missing_columns = REQUIRED_COLUMNS.difference(columns)
         if missing_columns:
             raise ValueError(f"Missing CSV columns: {', '.join(sorted(missing_columns))}")
 
