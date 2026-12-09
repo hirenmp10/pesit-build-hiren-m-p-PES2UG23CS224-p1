@@ -64,7 +64,33 @@ Press **Ctrl+C** in the server terminal to stop it.
 | Port `8501` is in use | Stop the earlier app with **Ctrl+C** in its terminal, or append `--server.port 8502` to the launch command and open <http://127.0.0.1:8502>. |
 | The browser cannot connect | Check that the server is still running and use the exact URL printed in its terminal. |
 
-The reported ASGI error remains unverified. The Windows browser test confirmed that the table and filters worked, and the Cloud server passed its health check. The original server log was unavailable for review.
+### ASGI error when loading static assets
+
+Streamlit 1.58.0's gzip middleware can send a PNG response body before its
+headers with Starlette 1.8 or later. The Starlette 1.7.0 pin fixes the
+reproduced error on Linux while keeping HTTP gzip enabled.
+
+Stop the running server with **Ctrl+C**, then apply the updated requirements
+from the repository root in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe -m streamlit run app.py
+```
+
+In a second PowerShell window, request both files with gzip negotiation.
+
+```powershell
+curl.exe --fail --silent --show-error --compressed --dump-header - --output NUL http://127.0.0.1:8501/index.html
+curl.exe --fail --silent --show-error --compressed --dump-header - --output NUL http://127.0.0.1:8501/favicon.png
+```
+
+Both requests should return HTTP 200. The HTML should include
+`Content-Encoding: gzip`. The PNG is already compressed, so it should return
+without a gzip encoding header. Check that neither request produces an ASGI
+exception in the Streamlit terminal.
 
 ## How decisions work
 
